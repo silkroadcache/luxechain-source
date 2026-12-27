@@ -1,0 +1,49 @@
+# Dependabot opens a pull request when a dependency has a new release. CI runs on each one.
+#
+# Go (the chain itself): only the four core chain libraries, and only their patch releases,
+# which is how upstream ships tested security fixes (e.g. Cosmos EVM v0.7.5). Every other Go
+# library stays at the version those releases were tested with, because a library change can
+# alter what validators compute (error codes, encoding) and break consensus. Known
+# vulnerabilities in any Go library are still caught by govulncheck in CI and by Dependabot
+# security alerts. Minor/major core upgrades (e.g. Cosmos EVM v0.8) are planned by hand.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 2
+    allow:
+      - dependency-name: github.com/cosmos/evm
+      - dependency-name: github.com/cosmos/cosmos-sdk
+      - dependency-name: github.com/cometbft/cometbft
+      - dependency-name: github.com/cosmos/ibc-go/v11
+    ignore:
+      - dependency-name: github.com/cosmos/evm
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: github.com/cosmos/cosmos-sdk
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: github.com/cometbft/cometbft
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: github.com/cosmos/ibc-go/v11
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+    groups:
+      cosmos-core:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /tests/evm
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+    ignore:
+      # Pinned on purpose: the test fixtures are compiled with this exact compiler.
+      - dependency-name: solc
+    groups:
+      evm-tests-npm:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions:
+        patterns: ["*"]

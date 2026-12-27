@@ -1,0 +1,22 @@
+{
+  "name": "luxechain-evm-tests",
+  "private": true,
+  "description": "End-to-end Ethereum JSON-RPC and invariant tests against a running LuxeChain node",
+  "scripts": {
+    "test": "node evm-test.js",
+    "test:atomicity": "node atomicity-test.js",
+    "test:fuzz": "node fuzz-test.js",
+    "test:mempool": "node mempool-test.js",
+    "test:all": "node evm-test.js && node mempool-test.js && node atomicity-test.js && node fuzz-test.js"
+  },
+  "dependencies": {
+    "ethers": "^6.13.0"
+  },
+  "devDependencies": {
+    "solc": "0.8.28"
+  },
+  "overrides": {
+    "ws": "8.23.2",
+    "tmp": "0.2.7"
+  }
+}

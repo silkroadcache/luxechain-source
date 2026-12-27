@@ -1,0 +1,24 @@
+# systemd unit for a LuxeChain node run by Cosmovisor, which swaps in the new binary at a
+# governance-approved upgrade height (docs/UPGRADES.md). Installed by deploy/public-node/setup.sh;
+# validators can use it too. Install to /etc/systemd/system/luxechaind.service.
+[Unit]
+Description=LuxeChain node (Cosmovisor)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=luxe
+Environment=DAEMON_NAME=luxechaind DAEMON_HOME=/home/luxe/.luxechain
+# Restart on the new binary right after the swap.
+Environment=DAEMON_RESTART_AFTER_UPGRADE=true
+# Never download binaries automatically: operators put the reviewed release in place themselves.
+Environment=DAEMON_ALLOW_DOWNLOAD_BINARIES=false
+# Back up the data directory before each upgrade (needs free disk about the size of data/).
+Environment=UNSAFE_SKIP_BACKUP=false
+ExecStart=/usr/local/bin/cosmovisor run start --home /home/luxe/.luxechain
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

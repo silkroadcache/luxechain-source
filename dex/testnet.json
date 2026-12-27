@@ -1,0 +1,15 @@
+{
+  "chainId": 58930,
+  "factory": "0x355ED10d8DACa7e5D4D332DEF797d6961a9065b3",
+  "router": "0x6BB3f4142E14c3AE1b468280758989ff6D18fa93",
+  "wluxe": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+  "feeToSetter": "0x000000000000000000000000000000000000dEaD",
+  "pairInitCodeHash": "0x96e8ac4277198ff8b6f785478aa9a39f403cb768dd02cbee326c3e7da348845f",
+  "testToken": {
+    "address": "0x1c9B9C2f00F1c6de590B093259581C032a3A9884",
+    "name": "Test USD",
+    "symbol": "tUSD",
+    "decimals": 6
+  },
+  "testPool": "0xB730626A0Dcc71F9841245C96b92453C222e7ef1"
+}

@@ -1,0 +1,158 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Also run the 4-validator testnet and IBC tests (slow)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 4 * * 1"   # weekly: full suite + fresh vulnerability scan
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Build, lint, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable, cache: true }
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l app cmd config)"
+          if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
+      - run: go build -o build/luxechaind ./cmd/luxechaind
+      - run: make cosmovisor
+      - run: go vet ./...
+      - run: go install honnef.co/go/tools/cmd/staticcheck@latest && staticcheck ./...
+      - run: go test ./... -coverpkg=./... -coverprofile=coverage.out
+      - name: Known-vulnerability scan (informational)
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest && (govulncheck -scan package ./... || true)
+      # Hand the binaries to the later jobs through the cache: uploaded artifacts count against the
+      # account's storage quota, and when that is full the upload fails and every later job is skipped.
+      - uses: actions/cache/save@v6
+        with:
+          key: luxechaind-${{ github.run_id }}
+          path: |
+            build/luxechaind
+            build/cosmovisor
+
+  scripts-and-js:
+    name: ShellCheck, ESLint, explorer security tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck -S info scripts/*.sh deploy/public-node/*.sh dex/test.sh
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock eslint@9 @eslint/js@9 globals
+      - run: npx eslint explorer faucet monitor tests/evm dex/deploy.js dex/test.js
+      - run: node explorer/test-server.js
+
+  e2e:
+    name: Local network, Cosmos + Ethereum end-to-end
+    needs: go
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          key: luxechaind-${{ github.run_id }}
+          path: |
+            build/luxechaind
+            build/cosmovisor
+          fail-on-cache-miss: true
+      - run: chmod +x build/luxechaind
+      - name: Genesis ceremony scripts (3 validators, start, produce blocks)
+        run: scripts/ceremony-test.sh
+      - name: Joining a running chain as an outside validator
+        run: scripts/testnet-join-test.sh
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: scripts/localnet.sh --reset
+      - run: scripts/start.sh > node.log 2>&1 &
+      - name: Wait for blocks
+        run: |
+          for i in $(seq 1 90); do
+            h=$(curl -s localhost:26657/status | python3 -c 'import sys,json;print(json.load(sys.stdin)["result"]["sync_info"]["latest_block_height"])' 2>/dev/null || echo 0)
+            if [ "$h" -ge 3 ]; then exit 0; fi
+            sleep 1
+          done
+          cat node.log
+          exit 1
+      - run: scripts/smoke-test.sh
+      - run: cd tests/evm && npm ci && npm test
+      - run: cd tests/evm && npm run test:mempool
+      - run: cd faucet && npm ci && npm test
+      - run: node monitor/test-node-watch.js
+      - name: Ethereum transactions still included after node restarts
+        run: scripts/restart-evm-tx-test.sh
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Exchange (Uniswap v2 with native LUXE) on a throwaway chain
+        run: cd dex && npm ci && forge build && ./test.sh
+      - run: cd tests/evm && npm run test:atomicity
+      - run: cd tests/evm && SEED=${{ github.run_id }} npm run test:fuzz
+      - if: failure()
+        run: tail -100 node.log
+
+  public-node:
+    name: Public node setup on Ubuntu (nginx, systemd, faucet, explorer)
+    needs: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          key: luxechaind-${{ github.run_id }}
+          path: |
+            build/luxechaind
+            build/cosmovisor
+          fail-on-cache-miss: true
+      - run: chmod +x build/luxechaind
+      - run: chmod +x build/cosmovisor
+      - run: deploy/public-node/ci-test.sh
+      - if: failure()
+        run: |
+          for u in luxe-explorer luxe-faucet nginx luxechaind; do echo "== $u"; sudo journalctl -u "$u" --no-pager | tail -25; done
+          sudo tail -20 /var/log/nginx/error.log || true
+
+  full:
+    name: 4-validator testnet + IBC (slow)
+    if: github.event_name == 'schedule' || inputs.full
+    needs: go
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable, cache: true }
+      - uses: actions/cache/restore@v6
+        with:
+          key: luxechaind-${{ github.run_id }}
+          path: |
+            build/luxechaind
+            build/cosmovisor
+          fail-on-cache-miss: true
+      - run: chmod +x build/luxechaind
+      - run: scripts/testnet.sh --reset
+      - run: scripts/testnet-start.sh
+      - run: sleep 15 && scripts/testnet-test.sh
+      - run: scripts/testnet-stop.sh
+      - run: make relayer
+      - run: scripts/ibc-test.sh
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Deep invariant fuzz (fresh local network)
+        run: |
+          scripts/localnet.sh --reset
+          scripts/start.sh > node.log 2>&1 &
+          sleep 15
+          cd tests/evm && npm ci && ROUNDS=300 WALLETS=12 SEED=${{ github.run_id }} npm run test:fuzz

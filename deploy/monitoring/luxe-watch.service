@@ -1,0 +1,19 @@
+# Runs monitor/node-watch.js once; luxe-watch.timer starts it every minute.
+# Settings (ALERT_URL, VALIDATOR_ADDR, MIN_PEERS, ...) go in /etc/luxe-watch.env (mode 600).
+[Unit]
+Description=LuxeChain node watcher
+After=network-online.target luxechaind.service
+
+[Service]
+Type=oneshot
+User=luxe
+StateDirectory=luxe-watch
+Environment=STATE_FILE=/var/lib/luxe-watch/state.json DATA_DIR=/home/luxe/.luxechain
+EnvironmentFile=-/etc/luxe-watch.env
+ExecStart=/usr/bin/node /opt/luxechain/monitor/node-watch.js
+# Exit 1 means "problems found and reported", not a broken watcher.
+SuccessExitStatus=1
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true

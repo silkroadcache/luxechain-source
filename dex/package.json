@@ -1,0 +1,16 @@
+{
+  "name": "luxechain-dex",
+  "private": true,
+  "description": "Uniswap v2 (official builds, unchanged) and WLUXE (canonical WETH9) on LuxeChain",
+  "scripts": {
+    "deploy": "node deploy.js",
+    "test": "./test.sh"
+  },
+  "dependencies": {
+    "@uniswap/v2-core": "1.0.1",
+    "@uniswap/v2-periphery": "1.1.0-beta.0",
+    "canonical-weth": "1.4.0",
+    "ethers": "^6.17.0",
+    "@openzeppelin/contracts": "5.6.1"
+  }
+}

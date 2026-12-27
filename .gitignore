@@ -1,0 +1,7 @@
+build/
+*.test
+.localnet/
+.testnet/
+.ibc/
+node_modules/
+.bench/

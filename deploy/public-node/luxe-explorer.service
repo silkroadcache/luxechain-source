@@ -1,0 +1,19 @@
+# LuxeChain explorer, read-only, behind nginx. Installed by deploy/public-node/setup.sh.
+[Unit]
+Description=LuxeChain explorer
+After=network-online.target luxechaind.service
+
+[Service]
+User=luxe
+WorkingDirectory=/opt/luxechain/explorer
+Environment=HOST=127.0.0.1 PORT=3001
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

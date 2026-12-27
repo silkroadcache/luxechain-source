@@ -1,0 +1,15 @@
+{
+  "name": "luxechain-faucet",
+  "private": true,
+  "description": "LuxeChain testnet faucet",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "ethers": "6.17.0"
+  },
+  "overrides": {
+    "ws": "8.23.2"
+  }
+}

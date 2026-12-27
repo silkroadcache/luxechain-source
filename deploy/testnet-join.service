@@ -1,0 +1,20 @@
+# systemd unit for an outside validator on the LuxeChain testnet (docs/JOIN_TESTNET.md).
+[Unit]
+Description=LuxeChain testnet node
+After=network-online.target
+Wants=network-online.target
+# Double-sign protection can refuse the first starts after a restart, so never stop retrying.
+StartLimitIntervalSec=0
+
+[Service]
+User=YOUR_USER
+ExecStart=/usr/local/bin/luxechaind start --home /home/YOUR_USER/.luxechain
+Restart=always
+RestartSec=15
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

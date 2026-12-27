@@ -1,0 +1,22 @@
+# LuxeChain testnet faucet, behind nginx. Installed by deploy/public-node/setup.sh.
+[Unit]
+Description=LuxeChain testnet faucet
+After=network-online.target luxechaind.service
+
+[Service]
+User=luxe
+WorkingDirectory=/opt/luxechain/faucet
+Environment=HOST=127.0.0.1 PORT=3002 TRUST_PROXY=1
+Environment=FAUCET_KEY_FILE=/var/lib/luxe-faucet/key STATE_FILE=/var/lib/luxe-faucet/state.json
+EnvironmentFile=-/etc/luxe-faucet.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/luxe-faucet
+
+[Install]
+WantedBy=multi-user.target

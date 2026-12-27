@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LuxeChain testnet faucet</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <img class="logo" src="logo.svg" alt="LuxeCoin logo" width="72" height="72">
+    <h1>LuxeChain testnet faucet</h1>
+    <p class="lead">Get <strong id="amount">some</strong> test LUXE to try LuxeChain. Test LUXE has no value
+      and is not the LUXE token on Base.</p>
+    <form id="form" novalidate>
+      <label for="address">Your address (<code>0x…</code> or <code>luxe1…</code>)</label>
+      <input id="address" name="address" autocomplete="off" spellcheck="false" required
+             placeholder="0x… or luxe1…">
+      <div id="turnstile"></div>
+      <button id="submit" type="submit">Send test LUXE</button>
+    </form>
+    <p id="result" role="status" aria-live="polite"></p>
+    <p class="small" id="limits"></p>
+  </main>
+</body>
+</html>
