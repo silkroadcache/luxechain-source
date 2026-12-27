@@ -10,7 +10,7 @@
     "test:all": "node evm-test.js && node mempool-test.js && node atomicity-test.js && node fuzz-test.js"
   },
   "dependencies": {
-    "ethers": "^6.13.0"
+    "ethers": "^6.18.0"
   },
   "devDependencies": {
     "solc": "0.8.28"
